@@ -1,0 +1,436 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デイトレ損益計算</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #17191d;
+  color: #f0f0f0;
+  margin: 0;
+  padding: 16px;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 24px;
+  text-align: center;
+  color: #ffffff;
+  letter-spacing: 1px;
+  padding-bottom: 14px;
+  border-bottom: 3px solid #009b77;
+}
+
+h2 {
+  font-size: 18px;
+  margin-top: 26px;
+  border-bottom: 2px solid #41464e;
+  padding-bottom: 8px;
+  color: #f0f0f0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.row input {
+  min-width: 0;
+  flex: 1;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  background: #292d33;
+  color: #ffffff;
+  border: 1px solid #50555d;
+  border-radius: 8px;
+}
+
+input::placeholder {
+  color: #a0a5ad;
+}
+
+input:focus {
+  outline: 2px solid #009b77;
+  border-color: #009b77;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.add {
+  background: #008c70;
+  color: white;
+  width: 100%;
+  margin-top: 8px;
+  font-weight: bold;
+}
+
+.remove {
+  background: #41464e;
+  color: white;
+  padding: 10px 14px;
+}
+
+.calculate {
+  background: #00a080;
+  color: white;
+  font-weight: bold;
+  width: 100%;
+  padding: 16px;
+  margin-top: 22px;
+  font-size: 18px;
+}
+
+.calculate:active,
+.add:active {
+  opacity: 0.75;
+}
+
+.clear {
+  background: #41464e;
+  color: white;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.result {
+  background: #24272d;
+  border: 1px solid #3c4149;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 22px;
+}
+
+.net {
+  text-align: center;
+  padding: 22px 8px;
+  background: #17191d;
+  border: 1px solid #41464e;
+  border-top: 4px solid #009b77;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+
+.net-label {
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.net-value {
+  font-size: 34px;
+  font-weight: bold;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.positive { color: #ff5252; }
+.negative { color: #42a5f5; }
+.neutral { color: #ffffff; }
+
+.gross {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 14px;
+  background: #30343b;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  color: #e0e0e0;
+}
+
+.details div {
+  padding: 11px 2px;
+  border-bottom: 1px solid #3b4048;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.details span:first-child {
+  color: #c6c9ce;
+}
+
+.details span:last-child {
+  text-align: right;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: #ff7070;
+  font-weight: bold;
+  margin-top: 14px;
+}
+
+.note {
+  font-size: 12px;
+  color: #aeb3ba;
+  line-height: 1.8;
+  margin-top: 18px;
+}
+
+.target {
+  margin-top: 18px;
+  padding: 14px;
+  background: #30343b;
+  border-left: 4px solid #7655bd;
+  border-radius: 8px;
+}
+
+.target label {
+  color: #ffffff;
+}
+
+.target input {
+  margin-top: 10px;
+}
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>TRADE CALCULATOR</h1>
+
+<h2>買い注文</h2>
+<div id="buys"></div>
+<button class="add" onclick="addRow('buys')">＋ 買いを追加</button>
+
+<h2>売り注文</h2>
+<div id="sells"></div>
+<button class="add" onclick="addRow('sells')">＋ 売りを追加</button>
+
+<div class="target">
+  <label for="targetProfit"><b>目標税引後利益（円）</b></label>
+  <input id="targetProfit" type="number" inputmode="numeric" value="1000" step="100">
+</div>
+
+<button class="calculate" onclick="calculate()">計算する</button>
+<button class="clear" onclick="clearAll()">全てクリア</button>
+
+<div id="result" class="result" style="display:none">
+
+  <div class="net">
+    <div class="net-label">税引後利益</div>
+    <div id="netProfit" class="net-value"></div>
+  </div>
+
+  <div class="gross">
+    売買差益（税引前）
+    <div id="grossProfit" style="margin-top:8px"></div>
+  </div>
+
+  <div class="details">
+    <div><span>買付株数</span><span id="buyQty"></span></div>
+    <div><span>買付総額</span><span id="buyTotal"></span></div>
+    <div><span>平均取得単価</span><span id="avgPrice"></span></div>
+    <div><span>売却株数</span><span id="sellQty"></span></div>
+    <div><span>売却総額</span><span id="sellTotal"></span></div>
+    <div><span>売却分取得原価</span><span id="soldCost"></span></div>
+    <div><span>概算税額</span><span id="tax"></span></div>
+    <div><span>残株数</span><span id="remainingQty"></span></div>
+    <div><span>残株取得原価</span><span id="remainingCost"></span></div>
+    <div><span>残株平均取得単価</span><span id="remainingAvg"></span></div>
+  </div>
+
+  <h2>残株売却時の目安</h2>
+
+  <div class="details">
+    <div><span>税引後損益ゼロの売却価格</span><span id="breakEven"></span></div>
+    <div><span>目標利益達成の売却価格</span><span id="targetPrice"></span></div>
+  </div>
+
+  <div id="warning" class="warning"></div>
+
+  <p class="note">
+    ※税額は利益に対して税率20.315%を適用した概算です。<br>
+    ※利益がマイナスの場合、税額は0円として計算しています。<br>
+    ※証券会社の実際の源泉徴収額とは端数処理、年間損益、損益通算などにより異なる場合があります。<br>
+    ※平均取得単価による概算計算です。手数料は含みません。
+  </p>
+
+</div>
+</div>
+
+<script>
+const TAX_RATE = 0.20315;
+
+function addRow(type, price="", qty="") {
+  const container = document.getElementById(type);
+  const row = document.createElement("div");
+  row.className = "row";
+
+  row.innerHTML = `
+    <input type="number" inputmode="numeric" placeholder="価格（円）" class="price"
+      min="0" step="1" value="${price}">
+    <input type="number" inputmode="numeric" placeholder="株数" class="qty"
+      min="0" step="100" value="${qty}">
+    <button class="remove" onclick="this.parentElement.remove()">削除</button>
+  `;
+
+  container.appendChild(row);
+}
+
+function getRows(type) {
+  return [...document.getElementById(type).children].map(row => ({
+    price: Number(row.querySelector(".price").value),
+    qty: Number(row.querySelector(".qty").value)
+  })).filter(r => r.price > 0 && r.qty > 0);
+}
+
+function yen(n) {
+  return Math.round(n).toLocaleString("ja-JP") + "円";
+}
+
+function priceYen(n) {
+  return Math.ceil(n).toLocaleString("ja-JP") + "円";
+}
+
+function calculate() {
+  const buys = getRows("buys");
+  const sells = getRows("sells");
+
+  const buyQty = buys.reduce((s, r) => s + r.qty, 0);
+  const buyTotal = buys.reduce((s, r) => s + r.price * r.qty, 0);
+  const sellQty = sells.reduce((s, r) => s + r.qty, 0);
+  const sellTotal = sells.reduce((s, r) => s + r.price * r.qty, 0);
+
+  const result = document.getElementById("result");
+  result.style.display = "block";
+
+  const warning = document.getElementById("warning");
+  warning.textContent = "";
+
+  if (buyQty === 0) {
+    warning.textContent = "買い価格と株数を入力してください。";
+    return;
+  }
+
+  const avgPrice = buyTotal / buyQty;
+  const soldCost = avgPrice * sellQty;
+  const grossProfit = sellTotal - soldCost;
+
+  const tax = Math.max(0, Math.round(grossProfit * TAX_RATE));
+  const netProfit = grossProfit - tax;
+
+  const remainingQty = buyQty - sellQty;
+  const remainingCost = avgPrice * remainingQty;
+
+  document.getElementById("netProfit").textContent = yen(netProfit);
+
+  document.getElementById("netProfit").className =
+    "net-value " + (netProfit > 0 ? "positive" :
+    netProfit < 0 ? "negative" : "neutral");
+
+  document.getElementById("grossProfit").textContent = yen(grossProfit);
+
+  document.getElementById("grossProfit").className =
+    grossProfit > 0 ? "positive" :
+    grossProfit < 0 ? "negative" : "neutral";
+
+  document.getElementById("buyQty").textContent =
+    buyQty.toLocaleString() + "株";
+
+  document.getElementById("buyTotal").textContent = yen(buyTotal);
+
+  document.getElementById("avgPrice").textContent =
+    avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 2}) + "円";
+
+  document.getElementById("sellQty").textContent =
+    sellQty.toLocaleString() + "株";
+
+  document.getElementById("sellTotal").textContent = yen(sellTotal);
+  document.getElementById("soldCost").textContent = yen(soldCost);
+  document.getElementById("tax").textContent = yen(tax);
+
+  document.getElementById("remainingQty").textContent =
+    remainingQty.toLocaleString() + "株";
+
+  document.getElementById("remainingCost").textContent =
+    yen(remainingCost);
+
+  document.getElementById("remainingAvg").textContent =
+    remainingQty > 0
+      ? avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 2}) + "円"
+      : "0円";
+
+  if (remainingQty < 0) {
+    warning.textContent = "売却株数が買付株数を超えています。入力を確認してください。";
+    document.getElementById("breakEven").textContent = "計算不可";
+    document.getElementById("targetPrice").textContent = "計算不可";
+    return;
+  }
+
+  if (remainingQty === 0) {
+    document.getElementById("breakEven").textContent = "全株売却済み";
+    document.getElementById("targetPrice").textContent = "全株売却済み";
+    return;
+  }
+
+  const breakEvenFutureNet = -netProfit;
+
+  const breakEvenFutureGross = breakEvenFutureNet >= 0
+    ? breakEvenFutureNet / (1 - TAX_RATE)
+    : breakEvenFutureNet;
+
+  const breakEvenPrice =
+    (remainingCost + breakEvenFutureGross) / remainingQty;
+
+  document.getElementById("breakEven").textContent =
+    priceYen(breakEvenPrice);
+
+  const target = Number(document.getElementById("targetProfit").value) || 0;
+  const neededNet = target - netProfit;
+
+  const neededGross = neededNet >= 0
+    ? neededNet / (1 - TAX_RATE)
+    : neededNet;
+
+  const targetPrice = (remainingCost + neededGross) / remainingQty;
+
+  document.getElementById("targetPrice").textContent =
+    priceYen(targetPrice);
+
+  if (sellQty === 0) {
+    warning.textContent = "まだ売却がありません。買付後の目標価格を表示しています。";
+  }
+}
+
+function clearAll() {
+  document.getElementById("buys").innerHTML = "";
+  document.getElementById("sells").innerHTML = "";
+  document.getElementById("result").style.display = "none";
+  document.getElementById("targetProfit").value = 1000;
+
+  addRow("buys");
+  addRow("sells");
+}
+
+addRow("buys");
+addRow("sells");
+</script>
+
+</body>
+</html>
