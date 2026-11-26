@@ -278,8 +278,8 @@ function addRow(type, price="", qty="") {
   row.className = "row";
 
   row.innerHTML = `
-    <input type="number" inputmode="numeric" placeholder="価格（円）" class="price"
-      min="0" step="1" value="${price}">
+    <input type="number" inputmode="decimal" placeholder="価格（円）" class="price"
+      min="0" step="any" value="${price}">
     <input type="number" inputmode="numeric" placeholder="株数" class="qty"
       min="0" step="100" value="${qty}">
     <button class="remove" onclick="this.parentElement.remove()">削除</button>
@@ -351,7 +351,7 @@ function calculate() {
   document.getElementById("buyTotal").textContent = yen(buyTotal);
 
   document.getElementById("avgPrice").textContent =
-    avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 2}) + "円";
+    avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 4}) + "円";
 
   document.getElementById("sellQty").textContent =
     sellQty.toLocaleString() + "株";
@@ -368,7 +368,7 @@ function calculate() {
 
   document.getElementById("remainingAvg").textContent =
     remainingQty > 0
-      ? avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 2}) + "円"
+      ? avgPrice.toLocaleString("ja-JP", {maximumFractionDigits: 4}) + "円"
       : "0円";
 
   if (remainingQty < 0) {
